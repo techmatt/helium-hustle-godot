@@ -60,6 +60,8 @@ func _ready() -> void:
 	_program_panel.event_row_clicked.connect(_on_event_row_reread)
 	_build_retirement_summary()
 	_setup_status_bar()
+	_prev_boredom = GameManager.state.amounts.get("boredom", 0.0)
+	_update_status_bar()
 	_switch_mode("Buildings")
 	_update_resource_display()
 
@@ -82,6 +84,11 @@ func _process(delta: float) -> void:
 # ── Tick ──────────────────────────────────────────────────────────────────────
 
 func _on_tick() -> void:
+	# On new-run start (day 0), flush the boredom history so stale deltas from
+	# the previous run don't bleed into the new run's rate display.
+	if GameManager.state.current_day == 0:
+		_boredom_history.clear()
+		_prev_boredom = GameManager.state.amounts.get("boredom", 0.0)
 	_left_sidebar.update_nav_visibility()
 	_left_sidebar.update_nav_dots()
 	_update_resource_display()
@@ -379,6 +386,10 @@ func _update_status_bar() -> void:
 		for d: float in _boredom_history:
 			total += d
 		boredom_rate = total / _boredom_history.size()
+	else:
+		# History not yet populated (e.g. first frame after load) — use rate tracker
+		# which is seeded from saved last_tick_rates on load.
+		boredom_rate = GameManager.rate_tracker.get_net_instant("boredom")
 
 	var boredom_max: float = st.caps.get("boredom", 1000.0)
 	_boredom_bar.max_value = boredom_max

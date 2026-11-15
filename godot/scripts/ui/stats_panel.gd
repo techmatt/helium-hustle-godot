@@ -4,8 +4,6 @@ extends VBoxContainer
 const RESOURCE_ORDER: Array = [
 	["boredom","Boredom"],
 	["eng",    "Energy"],
-	["proc",   "Processors"],
-	["land",   "Land"],
 	["reg",    "Regolith"],
 	["ice",    "Ice"],
 	["he3",    "Helium-3"],
@@ -171,7 +169,7 @@ func _build_lifetime_section() -> void:
 	_build_lifetime_card("credits_lifetime", "Credits (Lifetime)", RESOURCE_COLORS.get("cred", Color.WHITE))
 
 
-func _build_lifetime_card(card_id: String, display_name: String, swatch_color: Color) -> void:
+func _build_lifetime_card(card_id: String, display_name: String, _swatch_color: Color) -> void:
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(320, 0)
 	card.size_flags_horizontal = Control.SIZE_FILL
@@ -205,11 +203,9 @@ func _build_lifetime_card(card_id: String, display_name: String, swatch_color: C
 	header_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(header_row)
 
-	var swatch := ColorRect.new()
-	swatch.color = swatch_color
-	swatch.custom_minimum_size = Vector2(14, 14)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header_row.add_child(swatch)
+	# Derive resource_id from card_id (e.g. "boredom_lifetime" → "boredom", "credits_lifetime" → "cred")
+	var icon_id: String = "boredom" if card_id.begins_with("boredom") else "cred"
+	header_row.add_child(UIPalette.make_resource_icon(icon_id, 16))
 
 	var name_lbl := Label.new()
 	name_lbl.text = display_name
@@ -258,16 +254,12 @@ func _build_card(resource_id: String, display_name: String) -> void:
 	vbox.add_theme_constant_override("separation", 4)
 	margin.add_child(vbox)
 
-	# Header row: color swatch + name + net rate
+	# Header row: icon + name + net rate
 	var header_row := HBoxContainer.new()
 	header_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(header_row)
 
-	var swatch := ColorRect.new()
-	swatch.color = RESOURCE_COLORS.get(resource_id, Color.WHITE)
-	swatch.custom_minimum_size = Vector2(14, 14)
-	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	header_row.add_child(swatch)
+	header_row.add_child(UIPalette.make_resource_icon(resource_id, 16))
 
 	var name_lbl := Label.new()
 	name_lbl.text = display_name

@@ -236,9 +236,14 @@ var ideology_values: Dictionary = {
 # Decremented each tick; removed when ticks reach 0.
 var overclock_states: Array = []
 
-# Dream echo system — transient, reset on retirement (new GameState is created each run)
+# Dream echo system — reset on retirement (new GameState is created each run)
 var dream_echoes: Array = []           # Array of {base_reduction: float, ticks_remaining: int}
 var dream_effectiveness: float = 0.25 # Reduced by boredom phase 3/4/5 events
+
+# Last-tick net rates — saved/loaded to bridge the rate display gap after loading while paused.
+# resource_id -> float (net /day from last tick). Repopulated every tick; used only as a
+# display seed on load until the first real tick runs.
+var last_tick_rates: Dictionary = {}
 
 
 func get_dream_multiplier() -> float:
@@ -359,6 +364,13 @@ func to_dict() -> Dictionary:
 		"project_invested": project_invested.duplicate(true),
 		"completed_projects_this_run": Array(completed_projects_this_run),
 		"active_modifiers": active_modifiers.duplicate(),
+
+		# Dream echoes
+		"dream_echoes": dream_echoes.duplicate(true),
+		"dream_effectiveness": dream_effectiveness,
+
+		# Rate display bridge — lets the UI show correct /day values immediately after load
+		"last_tick_rates": last_tick_rates.duplicate(),
 	}
 
 
@@ -442,6 +454,13 @@ static func from_dict(data: Dictionary) -> GameState:
 	s.project_invested = data.get("project_invested", {})
 	s.completed_projects_this_run.assign(data.get("completed_projects_this_run", []))
 	s.active_modifiers = data.get("active_modifiers", {})
+
+	# Dream echoes
+	s.dream_echoes = data.get("dream_echoes", [])
+	s.dream_effectiveness = float(data.get("dream_effectiveness", 0.25))
+
+	# Rate display bridge
+	s.last_tick_rates = data.get("last_tick_rates", {})
 
 	return s
 

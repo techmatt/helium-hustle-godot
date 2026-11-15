@@ -187,9 +187,21 @@ func _restore_from_save() -> void:
 	event_manager.on_game_start(state, career)  # sets _career reference; won't re-trigger fired events
 	_apply_career_flags_to_run_state()
 	sim.recalculate_caps(state)
+	_seed_rate_tracker_from_saved()
 	PlaytestLogger.start_run(state.run_number, career, state, sim.demand_system)
 	_init_visibility_baseline()
 	tick_completed.emit()
+
+
+func _seed_rate_tracker_from_saved() -> void:
+	# Inject saved per-resource rates into the rate tracker so the UI shows correct
+	# /day values immediately after loading, without waiting for the first tick.
+	# Also restores last_deltas so the status-bar energy rate is correct.
+	for res: String in state.last_tick_rates:
+		var saved_rate: float = float(state.last_tick_rates[res])
+		if saved_rate != 0.0:
+			rate_tracker.record("loaded", res, saved_rate)
+	last_deltas["eng"] = state.last_tick_rates.get("eng", 0.0)
 
 
 func _initialize_state() -> void:
@@ -621,6 +633,15 @@ func _on_tick() -> void:
 	else:
 		_check_new_indicators()
 	last_deltas = sim.last_gross_deltas.duplicate()
+	# Snapshot current net instant rates for each sidebar resource so they can be
+	# restored after a save/load without waiting for the first tick.
+	const _RATE_RESOURCES: Array[String] = [
+		"boredom", "eng", "cred", "reg", "ice", "he3", "ti", "cir", "prop", "sci"
+	]
+	for _rr: String in _RATE_RESOURCES:
+		state.last_tick_rates[_rr] = rate_tracker.get_net_instant(_rr)
+	# Energy status-bar rate comes from last_deltas, not rate_tracker — sync it too.
+	state.last_tick_rates["eng"] = last_deltas.get("eng", state.last_tick_rates.get("eng", 0.0))
 	for sn: String in sim.pending_executed_commands:
 		if not career.lifetime_used_command_ids.has(sn):
 			career.lifetime_used_command_ids.append(sn)
@@ -820,6 +841,7 @@ func start_new_run() -> void:
 	run_start_career_peak_power = career.peak_power_production
 	run_start_career_ideology_scores = career.max_ideology_scores.duplicate()
 	_run_peak_power = 0.0
+	last_deltas = {}
 
 	# Transfer event history from career so prior events are marked seen
 	for eid: String in career.seen_event_ids:

@@ -336,11 +336,7 @@ func _make_resource_line(res: String, amount: float, color: Color) -> HBoxContai
 
 	var meta: Array = RESOURCE_META.get(res, [res.capitalize(), UIPalette.p("text_muted")])
 
-	var icon := ColorRect.new()
-	icon.color = meta[1]
-	icon.custom_minimum_size = Vector2(13, 13)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(icon)
+	row.add_child(UIPalette.make_resource_icon(res, 16))
 
 	var name_lbl := Label.new()
 	name_lbl.text = meta[0]

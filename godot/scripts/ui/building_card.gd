@@ -143,9 +143,9 @@ func refresh() -> void:
 	if not _effect_store_rows.is_empty():
 		var visible_res: Array[String] = GameManager.get_visible_resources()
 		for res: String in _effect_store_rows:
-			var lbl_node: Label = _effect_store_rows[res]
-			if is_instance_valid(lbl_node):
-				lbl_node.visible = visible_res.has(res)
+			var row_node: Control = _effect_store_rows[res]
+			if is_instance_valid(row_node):
+				row_node.visible = visible_res.has(res)
 
 	# Ideology pill: only visible when ideologies nav panel is unlocked
 	if _ideology_pill != null and is_instance_valid(_ideology_pill):
@@ -312,24 +312,34 @@ func _build_requires_label(parent: VBoxContainer) -> void:
 
 func _build_production(parent: VBoxContainer) -> void:
 	for res: String in _bdef.production:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		parent.add_child(row)
+		row.add_child(UIPalette.make_resource_icon(res, 16))
 		var lbl := Label.new()
-		lbl.text = "  +%.1f %s/day" % [float(_bdef.production[res]), GameManager.get_resource_display_name(res)]
+		lbl.text = "+%.1f %s/day" % [float(_bdef.production[res]), GameManager.get_resource_display_name(res)]
 		lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 		lbl.add_theme_font_override("font", _font_exo2_regular)
 		lbl.add_theme_font_size_override("font_size", 16)
 		lbl.add_theme_color_override("font_color", _c("positive"))
-		parent.add_child(lbl)
+		row.add_child(lbl)
 
 
 func _build_upkeep(parent: VBoxContainer) -> void:
 	for res: String in _bdef.upkeep:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		parent.add_child(row)
+		row.add_child(UIPalette.make_resource_icon(res, 16))
 		var lbl := Label.new()
-		lbl.text = "  \u2212%.1f %s/day" % [float(_bdef.upkeep[res]), GameManager.get_resource_display_name(res)]
+		lbl.text = "\u2212%.1f %s/day" % [float(_bdef.upkeep[res]), GameManager.get_resource_display_name(res)]
 		lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 		lbl.add_theme_font_override("font", _font_exo2_regular)
 		lbl.add_theme_font_size_override("font_size", 16)
 		lbl.add_theme_color_override("font_color", _c("negative"))
-		parent.add_child(lbl)
+		row.add_child(lbl)
 
 
 func _build_effects(parent: VBoxContainer) -> void:
@@ -337,14 +347,19 @@ func _build_effects(parent: VBoxContainer) -> void:
 	for effect: Dictionary in _bdef.effects:
 		if effect.get("prefix", "") == "store":
 			var res: String = effect.resource
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 4)
+			row.mouse_filter = Control.MOUSE_FILTER_PASS
+			parent.add_child(row)
+			row.add_child(UIPalette.make_resource_icon(res, 16))
 			var lbl := Label.new()
-			lbl.text = "  +%.0f %s storage" % [float(effect.value), GameManager.get_resource_display_name(res)]
+			lbl.text = "+%.0f %s storage" % [float(effect.value), GameManager.get_resource_display_name(res)]
 			lbl.mouse_filter = Control.MOUSE_FILTER_PASS
 			lbl.add_theme_font_override("font", _font_exo2_regular)
 			lbl.add_theme_font_size_override("font_size", 16)
 			lbl.add_theme_color_override("font_color", _c("positive"))
-			parent.add_child(lbl)
-			_effect_store_rows[res] = lbl
+			row.add_child(lbl)
+			_effect_store_rows[res] = row
 
 
 func _build_ideology_pill(parent: VBoxContainer) -> void:
@@ -408,11 +423,7 @@ func _build_cost_grid(parent: VBoxContainer) -> void:
 
 
 func _add_cost_row(grid: GridContainer, res: String) -> void:
-	var icon := ColorRect.new()
-	icon.color = RESOURCE_COLORS.get(res, Color.WHITE)
-	icon.custom_minimum_size = Vector2(13, 13)
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	var icon: Control = UIPalette.make_resource_icon(res, 16)
 	grid.add_child(icon)
 
 	var name_lbl := Label.new()

@@ -377,7 +377,7 @@ func _build_resources_section() -> void:
 		_add_resource_row(body, entry[0], entry[1], entry[2])
 
 
-func _add_resource_row(parent: VBoxContainer, sn: String, display_name: String, color: Color) -> void:
+func _add_resource_row(parent: VBoxContainer, sn: String, display_name: String, _color: Color) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -386,11 +386,7 @@ func _add_resource_row(parent: VBoxContainer, sn: String, display_name: String, 
 	icon_wrap.custom_minimum_size = Vector2(22, 22)
 	row.add_child(icon_wrap)
 
-	var icon := ColorRect.new()
-	icon.color = color
-	icon.custom_minimum_size = Vector2(16, 16)
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var icon: Control = UIPalette.make_resource_icon(sn, 16)
 	icon_wrap.add_child(icon)
 
 	var name_lbl := Label.new()

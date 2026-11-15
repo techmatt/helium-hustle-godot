@@ -63,3 +63,54 @@ static func launch_entry_color(entry_type: String) -> Color:
 			return Color(0.9, 0.35, 0.2)
 		_:
 			return p("text_muted")
+
+
+# ── Resource icon loader ───────────────────────────────────────────────────────
+
+const RESOURCE_COLORS: Dictionary = {
+	"boredom": Color(0.55, 0.55, 0.55),
+	"eng":     Color(1.00, 0.85, 0.00),
+	"proc":    Color(0.80, 0.20, 0.80),
+	"land":    Color(0.40, 0.70, 0.30),
+	"cred":    Color(0.20, 0.85, 0.20),
+	"reg":     Color(0.60, 0.42, 0.22),
+	"ice":     Color(0.70, 0.92, 1.00),
+	"he3":     Color(0.50, 0.50, 1.00),
+	"ti":      Color(0.80, 0.80, 0.80),
+	"cir":     Color(0.30, 0.80, 0.70),
+	"prop":    Color(0.40, 0.70, 0.95),
+	"sci":     Color(0.70, 0.50, 0.90),
+}
+
+static var _icon_cache: Dictionary = {}
+
+static func get_resource_icon(resource_id: String) -> Texture2D:
+	if _icon_cache.has(resource_id):
+		return _icon_cache[resource_id]
+	var path := "res://assets/icons/resources/%s.png" % resource_id
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	_icon_cache[resource_id] = tex
+	return tex
+
+
+# Returns a 16×16 TextureRect for the resource icon, falling back to a
+# ColorRect in the matching color if the PNG hasn't been loaded yet.
+static func make_resource_icon(resource_id: String, size: int = 16) -> Control:
+	var tex := get_resource_icon(resource_id)
+	if tex != null:
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.custom_minimum_size = Vector2(size, size)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_SCALE
+		tr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tr.mouse_filter = Control.MOUSE_FILTER_PASS
+		return tr
+	var cr := ColorRect.new()
+	cr.color = RESOURCE_COLORS.get(resource_id, Color(0.5, 0.5, 0.5))
+	cr.custom_minimum_size = Vector2(size, size)
+	cr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cr.mouse_filter = Control.MOUSE_FILTER_PASS
+	return cr

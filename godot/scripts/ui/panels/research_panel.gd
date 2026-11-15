@@ -276,11 +276,7 @@ func _build_card(item: Dictionary) -> PanelContainer:
 		cost_row.add_theme_constant_override("separation", 4)
 		vbox.add_child(cost_row)
 
-		var sci_dot := ColorRect.new()
-		sci_dot.color = Color(0.70, 0.50, 0.90)
-		sci_dot.custom_minimum_size = Vector2(11, 11)
-		sci_dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		cost_row.add_child(sci_dot)
+		cost_row.add_child(UIPalette.make_resource_icon("sci", 16))
 
 		var cost_lbl := Label.new()
 		cost_lbl.text = "%d science" % cost

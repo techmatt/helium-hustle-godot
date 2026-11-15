@@ -356,11 +356,10 @@ func _add_career_bonuses_section(summary: Dictionary) -> void:
 		)
 
 	# Bonus 4: Ideology Head Start — hidden when no head start earned
-	var axis_short: Dictionary = {"nationalist": "N", "humanist": "H", "rationalist": "R"}
-	var head_start_parts: Array[String] = []
 	var any_new_ideo: bool = false
 	var has_any_head_start: bool = false
-	for axis: String in ["humanist", "nationalist", "rationalist"]:
+	var ideo_value_lines: Array[String] = []
+	for axis: String in ["nationalist", "humanist", "rationalist"]:
 		var max_score: float = float(max_ideology.get(axis, 0.0))
 		var prev_score: float = float(pre_ideology.get(axis, 0.0))
 		if max_score > prev_score:
@@ -370,12 +369,12 @@ func _add_career_bonuses_section(summary: Dictionary) -> void:
 			var start_rank: int = int(floor(max_cont * 0.2))
 			if start_rank >= 1:
 				has_any_head_start = true
-				head_start_parts.append("%s%d" % [axis_short[axis], start_rank])
+				ideo_value_lines.append("%s  rank %d" % [_axis_label(axis), start_rank])
 
 	if has_any_head_start:
 		_add_bonus_card(
 			"Ideology Head Start",
-			" / ".join(head_start_parts),
+			"\n".join(ideo_value_lines),
 			"increases with highest ideology ranks",
 			Color(0.55, 0.35, 0.80),
 			any_new_ideo

@@ -25,7 +25,7 @@ var _bonus_power_container: VBoxContainer = null   # hidden when bp == 1.0
 var _bonus_power_val: Label = null
 var _bonus_power_delta: Label = null
 var _bonus_ideology_container: VBoxContainer = null  # hidden when no head start
-var _bonus_ideology_val: Label = null
+var _bonus_ideology_axis_rows: Dictionary = {}       # axis -> { row, rank_lbl }
 
 # ── Retire button ─────────────────────────────────────────────────────────────
 var _retire_btn: Button = null
@@ -130,7 +130,41 @@ func _build_next_run_bonuses_section() -> void:
 	_bonus_ideology_container = VBoxContainer.new()
 	_bonus_ideology_container.add_theme_constant_override("separation", 2)
 	vbox.add_child(_bonus_ideology_container)
-	_bonus_ideology_val = _make_stat_row("Ideology head start", _bonus_ideology_container)
+
+	# Heading row
+	var ideo_header_row := HBoxContainer.new()
+	_bonus_ideology_container.add_child(ideo_header_row)
+	var ideo_header_lbl := Label.new()
+	ideo_header_lbl.text = "Ideology Head Start"
+	ideo_header_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ideo_header_lbl.add_theme_font_override("font", _font_e2r)
+	ideo_header_lbl.add_theme_font_size_override("font_size", 16)
+	ideo_header_row.add_child(ideo_header_lbl)
+
+	# One row per axis (shown only when start rank >= 1)
+	const _IDEO_COLORS: Dictionary = {
+		"nationalist": Color(0.776, 0.157, 0.157),
+		"humanist":    Color(0.180, 0.490, 0.196),
+		"rationalist": Color(0.086, 0.396, 0.753),
+	}
+	_bonus_ideology_axis_rows.clear()
+	for axis: String in ["nationalist", "humanist", "rationalist"]:
+		var axis_row := HBoxContainer.new()
+		_bonus_ideology_container.add_child(axis_row)
+		var name_lbl := Label.new()
+		name_lbl.text = "  " + _axis_label(axis)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.add_theme_font_override("font", _font_e2r)
+		name_lbl.add_theme_font_size_override("font_size", 15)
+		name_lbl.add_theme_color_override("font_color", _IDEO_COLORS[axis])
+		axis_row.add_child(name_lbl)
+		var rank_lbl := Label.new()
+		rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		rank_lbl.add_theme_font_override("font", _font_e2s)
+		rank_lbl.add_theme_font_size_override("font_size", 15)
+		axis_row.add_child(rank_lbl)
+		_bonus_ideology_axis_rows[axis] = { "row": axis_row, "rank_lbl": rank_lbl }
+
 	_make_hint_label("↳ increases with highest ideology ranks", _bonus_ideology_container)
 
 
@@ -272,24 +306,31 @@ func _refresh_bonuses(st: GameState, career: CareerState) -> void:
 		_bonus_power_val.text = "%.2fx output & cost" % proj_bp
 		_set_delta_label(_bonus_power_delta, delta_bp > 0.005, "(+%.2fx)" % delta_bp)
 
-	# Ideology head start — hide when all start ranks == 0
-	var ideo_lines: Array[String] = []
-	for axis: String in ["humanist", "nationalist", "rationalist"]:
+	# Ideology head start — hide the whole container when all start ranks == 0
+	var any_head_start: bool = false
+	for axis: String in ["nationalist", "humanist", "rationalist"]:
 		var proj_score: float = float(career.max_ideology_scores.get(axis, 0.0))
 		var proj_cont: float = GameState.continuous_rank_for_score(proj_score)
 		var proj_start_rank: int = int(floor(proj_cont * 0.2))
 		var cur_score: float = float(GameManager.run_start_career_ideology_scores.get(axis, 0.0))
 		var cur_cont: float = GameState.continuous_rank_for_score(cur_score)
 		var cur_start_rank: int = int(floor(cur_cont * 0.2))
-		if proj_start_rank >= 1:
-			var delta_rank: int = proj_start_rank - cur_start_rank
-			if delta_rank > 0:
-				ideo_lines.append("%s rank %d  (+%d)" % [_axis_label(axis), proj_start_rank, delta_rank])
+		var entry: Dictionary = _bonus_ideology_axis_rows.get(axis, {})
+		var axis_row: HBoxContainer = entry.get("row")
+		var rank_lbl: Label = entry.get("rank_lbl")
+		if axis_row != null and is_instance_valid(axis_row):
+			if proj_start_rank >= 1:
+				axis_row.visible = true
+				any_head_start = true
+				if rank_lbl != null and is_instance_valid(rank_lbl):
+					var delta_rank: int = proj_start_rank - cur_start_rank
+					if delta_rank > 0:
+						rank_lbl.text = "rank %d  (+%d)" % [proj_start_rank, delta_rank]
+					else:
+						rank_lbl.text = "rank %d" % proj_start_rank
 			else:
-				ideo_lines.append("%s rank %d" % [_axis_label(axis), proj_start_rank])
-	_bonus_ideology_container.visible = not ideo_lines.is_empty()
-	if not ideo_lines.is_empty():
-		_bonus_ideology_val.text = "  ".join(ideo_lines)
+				axis_row.visible = false
+	_bonus_ideology_container.visible = any_head_start
 
 
 # ── Retire button ─────────────────────────────────────────────────────────────
